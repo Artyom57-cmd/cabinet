@@ -510,7 +510,18 @@
     .report-card .report-title-spaced { padding-right:22px; }
     @media (prefers-reduced-motion: reduce) { .student-card,.student-card::before,table tbody tr,.note-item,.hw-item,.portal-section .card,.report-close { transition:none!important; } }
     @media(max-width:768px){.portal-nav{gap:4px;padding:5px;border-radius:14px;margin-bottom:16px}.portal-nav-item{padding:8px 11px;gap:6px;font-size:11px}.portal-nav-item span{width:24px;height:24px;font-size:15px}.portal-page-heading h2{font-size:23px}.heading-mark{width:40px;height:40px}.portal-section .card{padding:15px;border-radius:14px}#settingsModal.settings-page-mode{padding:10px 8px}#settingsModal.settings-page-mode .modal-content{padding:20px 14px;border-radius:16px}}
-</style>
+
+    /* Персональная частота занятий */
+    #cardLessonsPerWeek {
+      border-color: rgba(13,148,136,.35);
+      background-color: #fff;
+      font-weight: 600;
+    }
+    #cardLessonsPerWeek:focus {
+      border-color: #0d9488;
+      box-shadow: 0 0 0 4px rgba(13,148,136,.12);
+    }
+\n</style>
 </head>
 <body class="theme-chemistry">
 
@@ -892,6 +903,18 @@
           <div class="form-grid">
             <div class="form-group economy-field"><label>Игровой баланс <span class="currency-icon">🧪</span></label><input type="number" id="cardFlasksBalance" value="0"></div>
             <div class="form-group"><label>Цель</label><input type="text" id="cardGoal"></div>
+          </div>
+          <div class="form-group" style="padding:14px 16px; border:1px solid rgba(13,148,136,.22); border-radius:14px; background:linear-gradient(135deg,#f0fdfa,#ffffff);">
+            <label for="cardLessonsPerWeek" style="font-weight:700; color:#0f766e;">📅 Занятий в неделю</label>
+            <select id="cardLessonsPerWeek">
+              <option value="1">1 занятие в неделю</option>
+              <option value="2">2 занятия в неделю</option>
+              <option value="3">3 занятия в неделю</option>
+              <option value="4">4 занятия в неделю</option>
+              <option value="5">5 занятий в неделю</option>
+              <option value="6">6 занятий в неделю</option>
+            </select>
+            <small style="display:block; margin-top:7px; color:#64748b; line-height:1.45;">Для нескольких занятий создавай отдельное повторяющееся событие для каждого дня недели. Домашнее задание после урока автоматически попадёт на ближайшее следующее занятие этого ученика.</small>
           </div>
           <div class="form-group"><label>Заметки</label><textarea id="cardNotes" rows="2"></textarea></div>
           <hr style="margin: 15px 0;">
@@ -1947,6 +1970,7 @@
           </div>
           <span class="flask-badge economy-field">${userSettings.currencyIcon} ${s.flasksBalance || 0}</span>
         </div>
+        <p><strong>📅 Частота:</strong> ${Number(s.lessonsPerWeek || 1)} ${Number(s.lessonsPerWeek || 1) === 1 ? 'занятие' : (Number(s.lessonsPerWeek || 1) < 5 ? 'занятия' : 'занятий')} в неделю</p>
         <p><strong>🎯 Цель:</strong> ${escapeHtml(s.goal || '—')}</p>
         <p><strong>📞 Контакты:</strong> ${escapeHtml(s.parentContacts || '—')}</p>
         
@@ -2556,14 +2580,37 @@
       const addedDoc = await addDoc(collection(db, "history"), historyData);
       await deleteDoc(doc(db, "schedule", schedId));
       if (draftsMap[schedId]) await deleteDoc(doc(db, "drafts", schedId));
-      const nextHw = document.getElementById('mNextHw').value;
+      const nextHw = document.getElementById('mNextHw').value.trim();
+
+      // Ищем ближайший следующий урок этого ученика (например, второе занятие на этой неделе).
+      // Список берём до удаления текущего события, поэтому исключаем его по schedId.
+      const currentLessonDate = new Date(rawDate);
+      const nextScheduledEntry = Object.entries(upcomingMap)
+        .filter(([id, item]) =>
+          id !== schedId &&
+          (item.studentName === studentName || String(item.studentName || '').includes(studentName)) &&
+          new Date(item.dateTime) > currentLessonDate
+        )
+        .sort((a, b) => new Date(a[1].dateTime) - new Date(b[1].dateTime))[0];
+
+      let generatedNextLessonRef = null;
       if (repeatDays > 0) {
         const nextDate = new Date(rawDate);
         nextDate.setDate(nextDate.getDate() + repeatDays);
-        await addDoc(collection(db, "schedule"), {
+        generatedNextLessonRef = await addDoc(collection(db, "schedule"), {
           userId: currentUserId, studentName, dateTime: nextDate.toISOString().slice(0, 16),
-          repeatDays, assignedHw: nextHw || ''
+          repeatDays, assignedHw: ''
         });
+      }
+
+      // ДЗ назначается именно на ближайшее следующее занятие, а не автоматически
+      // на одноимённый слот через неделю. Если другого события нет — на созданный повтор.
+      if (nextHw) {
+        if (nextScheduledEntry) {
+          await updateDoc(doc(db, "schedule", nextScheduledEntry[0]), { assignedHw: nextHw });
+        } else if (generatedNextLessonRef) {
+          await updateDoc(doc(db, "schedule", generatedNextLessonRef.id), { assignedHw: nextHw });
+        }
       }
       closeModal();
       generateLessonReport(addedDoc.id);
@@ -2682,6 +2729,7 @@
       document.getElementById('cardParentContacts').value = s.parentContacts || '';
       document.getElementById('cardFlasksBalance').value = s.flasksBalance || 0;
       document.getElementById('cardLessonRate').value = s.lessonRate || 0;
+      document.getElementById('cardLessonsPerWeek').value = String(s.lessonsPerWeek || 1);
       document.getElementById('cardGoal').value = s.goal || '';
       document.getElementById('cardNotes').value = s.notes || '';
       currentCardTemplates = s.hwTemplates || [];
@@ -2690,6 +2738,7 @@
       document.getElementById('studentCardForm').reset();
       document.getElementById('cardFlasksBalance').value = 0;
       document.getElementById('cardLessonRate').value = 0;
+      document.getElementById('cardLessonsPerWeek').value = '1';
     }
     renderCardTemplates();
     document.getElementById('studentCardModal').classList.add('active');
@@ -2726,6 +2775,7 @@
       parentContacts: document.getElementById('cardParentContacts').value,
       flasksBalance: parseInt(document.getElementById('cardFlasksBalance').value) || 0,
       lessonRate: parseInt(document.getElementById('cardLessonRate').value) || 0,
+      lessonsPerWeek: Math.max(1, Math.min(6, parseInt(document.getElementById('cardLessonsPerWeek').value) || 1)),
       goal: document.getElementById('cardGoal').value,
       notes: document.getElementById('cardNotes').value,
       hwTemplates: currentCardTemplates
