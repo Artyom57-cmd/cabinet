@@ -510,18 +510,23 @@
     .report-card .report-title-spaced { padding-right:22px; }
     @media (prefers-reduced-motion: reduce) { .student-card,.student-card::before,table tbody tr,.note-item,.hw-item,.portal-section .card,.report-close { transition:none!important; } }
     @media(max-width:768px){.portal-nav{gap:4px;padding:5px;border-radius:14px;margin-bottom:16px}.portal-nav-item{padding:8px 11px;gap:6px;font-size:11px}.portal-nav-item span{width:24px;height:24px;font-size:15px}.portal-page-heading h2{font-size:23px}.heading-mark{width:40px;height:40px}.portal-section .card{padding:15px;border-radius:14px}#settingsModal.settings-page-mode{padding:10px 8px}#settingsModal.settings-page-mode .modal-content{padding:20px 14px;border-radius:16px}}
+\n
+    .weekly-plan-box{margin:14px 0 16px;padding:16px;border:1px solid rgba(13,148,136,.22);border-radius:16px;background:linear-gradient(135deg,#f0fdfa 0%,#fff 75%);box-shadow:0 5px 18px rgba(13,148,136,.05)}
+    .weekly-plan-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .weekly-plan-heading strong{display:block;color:#0f766e;font-size:15px}
+    .weekly-plan-heading small,.weekly-plan-hint{display:block;margin-top:5px;color:#64748b;font-size:12px;line-height:1.45}
+    .weekly-plan-count{white-space:nowrap;border-radius:20px;background:#ccfbf1;color:#0f766e;padding:5px 10px;font-size:12px;font-weight:800}
+    .weekly-plan-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .weekly-day-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid #e2eeee;border-radius:11px;background:#fff;transition:border-color .18s,box-shadow .18s,transform .18s}
+    .weekly-day-row:has(.weekly-day-check:checked){border-color:#5eead4;background:#f7fffd;box-shadow:0 3px 10px rgba(13,148,136,.08)}
+    .weekly-day-row span{display:flex;align-items:center;gap:7px;min-width:0;font-size:13px;color:#334155}
+    .weekly-day-row input[type=checkbox]{accent-color:#0d9488;width:16px;height:16px}
+    .weekly-day-time{width:104px;min-width:0;padding:7px 8px;border:1px solid #dce8e8;border-radius:8px;background:#fff}
+    .weekly-day-time:disabled{opacity:.35;background:#f8fafc}
+    .weekly-plan-hint{margin-bottom:0}
+    @media(max-width:520px){.weekly-plan-days{grid-template-columns:1fr}.weekly-day-time{width:112px}}
 
-    /* Персональная частота занятий */
-    #cardLessonsPerWeek {
-      border-color: rgba(13,148,136,.35);
-      background-color: #fff;
-      font-weight: 600;
-    }
-    #cardLessonsPerWeek:focus {
-      border-color: #0d9488;
-      box-shadow: 0 0 0 4px rgba(13,148,136,.12);
-    }
-\n</style>
+</style>
 </head>
 <body class="theme-chemistry">
 
@@ -904,17 +909,24 @@
             <div class="form-group economy-field"><label>Игровой баланс <span class="currency-icon">🧪</span></label><input type="number" id="cardFlasksBalance" value="0"></div>
             <div class="form-group"><label>Цель</label><input type="text" id="cardGoal"></div>
           </div>
-          <div class="form-group" style="padding:14px 16px; border:1px solid rgba(13,148,136,.22); border-radius:14px; background:linear-gradient(135deg,#f0fdfa,#ffffff);">
-            <label for="cardLessonsPerWeek" style="font-weight:700; color:#0f766e;">📅 Занятий в неделю</label>
-            <select id="cardLessonsPerWeek">
-              <option value="1">1 занятие в неделю</option>
-              <option value="2">2 занятия в неделю</option>
-              <option value="3">3 занятия в неделю</option>
-              <option value="4">4 занятия в неделю</option>
-              <option value="5">5 занятий в неделю</option>
-              <option value="6">6 занятий в неделю</option>
-            </select>
-            <small style="display:block; margin-top:7px; color:#64748b; line-height:1.45;">Для нескольких занятий создавай отдельное повторяющееся событие для каждого дня недели. Домашнее задание после урока автоматически попадёт на ближайшее следующее занятие этого ученика.</small>
+          <div class="weekly-plan-box">
+            <div class="weekly-plan-heading">
+              <div>
+                <strong>📅 Расписание занятий на неделю</strong>
+                <small>Отметь нужные дни и укажи время каждого занятия. Кабинет сам создаст повторяющиеся уроки.</small>
+              </div>
+              <span class="weekly-plan-count" id="weeklyPlanCount">0 дней</span>
+            </div>
+            <div class="weekly-plan-days" id="weeklyPlanDays">
+              <label class="weekly-day-row"><span><input type="checkbox" class="weekly-day-check" value="1"> <b>Понедельник</b></span><input type="time" class="weekly-day-time" value="16:00" disabled></label>
+              <label class="weekly-day-row"><span><input type="checkbox" class="weekly-day-check" value="2"> <b>Вторник</b></span><input type="time" class="weekly-day-time" value="16:00" disabled></label>
+              <label class="weekly-day-row"><span><input type="checkbox" class="weekly-day-check" value="3"> <b>Среда</b></span><input type="time" class="weekly-day-time" value="16:00" disabled></label>
+              <label class="weekly-day-row"><span><input type="checkbox" class="weekly-day-check" value="4"> <b>Четверг</b></span><input type="time" class="weekly-day-time" value="16:00" disabled></label>
+              <label class="weekly-day-row"><span><input type="checkbox" class="weekly-day-check" value="5"> <b>Пятница</b></span><input type="time" class="weekly-day-time" value="16:00" disabled></label>
+              <label class="weekly-day-row"><span><input type="checkbox" class="weekly-day-check" value="6"> <b>Суббота</b></span><input type="time" class="weekly-day-time" value="11:00" disabled></label>
+              <label class="weekly-day-row"><span><input type="checkbox" class="weekly-day-check" value="0"> <b>Воскресенье</b></span><input type="time" class="weekly-day-time" value="11:00" disabled></label>
+            </div>
+            <small class="weekly-plan-hint">Можно выбрать один или несколько дней. При сохранении будут созданы еженедельные занятия. При изменении расписания будущие автоматически созданные занятия обновятся.</small>
           </div>
           <div class="form-group"><label>Заметки</label><textarea id="cardNotes" rows="2"></textarea></div>
           <hr style="margin: 15px 0;">
@@ -1970,7 +1982,7 @@
           </div>
           <span class="flask-badge economy-field">${userSettings.currencyIcon} ${s.flasksBalance || 0}</span>
         </div>
-        <p><strong>📅 Частота:</strong> ${Number(s.lessonsPerWeek || 1)} ${Number(s.lessonsPerWeek || 1) === 1 ? 'занятие' : (Number(s.lessonsPerWeek || 1) < 5 ? 'занятия' : 'занятий')} в неделю</p>
+        <p><strong>📅 Частота:</strong> ${Number((s.weeklySchedule || []).length || s.lessonsPerWeek || 0)} ${(s.weeklySchedule || []).length === 1 || (!(s.weeklySchedule || []).length && Number(s.lessonsPerWeek || 0) === 1) ? 'занятие' : (Number((s.weeklySchedule || []).length || s.lessonsPerWeek || 0) < 5 ? 'занятия' : 'занятий')} в неделю</p>
         <p><strong>🎯 Цель:</strong> ${escapeHtml(s.goal || '—')}</p>
         <p><strong>📞 Контакты:</strong> ${escapeHtml(s.parentContacts || '—')}</p>
         
@@ -2597,9 +2609,15 @@
       if (repeatDays > 0) {
         const nextDate = new Date(rawDate);
         nextDate.setDate(nextDate.getDate() + repeatDays);
+        const completedScheduleItem = upcomingMap[schedId] || {};
         generatedNextLessonRef = await addDoc(collection(db, "schedule"), {
           userId: currentUserId, studentName, dateTime: nextDate.toISOString().slice(0, 16),
-          repeatDays, assignedHw: ''
+          repeatDays, assignedHw: '',
+          ...(completedScheduleItem.weeklyPlanStudentId ? {
+            weeklyPlanStudentId: completedScheduleItem.weeklyPlanStudentId,
+            weeklyPlanDay: completedScheduleItem.weeklyPlanDay,
+            weeklyPlanTime: completedScheduleItem.weeklyPlanTime
+          } : {})
         });
       }
 
@@ -2718,6 +2736,86 @@
     });
   }
 
+
+  const WEEKDAY_LABELS = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+
+  function readWeeklyPlanFromForm() {
+    return Array.from(document.querySelectorAll('#weeklyPlanDays .weekly-day-row'))
+      .filter(row => row.querySelector('.weekly-day-check').checked)
+      .map(row => ({
+        weekday: Number(row.querySelector('.weekly-day-check').value),
+        time: row.querySelector('.weekly-day-time').value || '16:00'
+      }))
+      .sort((a,b) => a.weekday - b.weekday);
+  }
+
+  function paintWeeklyPlan(plan = []) {
+    const byDay = new Map((Array.isArray(plan) ? plan : []).map(x => [Number(x.weekday), x.time || '16:00']));
+    document.querySelectorAll('#weeklyPlanDays .weekly-day-row').forEach(row => {
+      const check = row.querySelector('.weekly-day-check');
+      const time = row.querySelector('.weekly-day-time');
+      const enabled = byDay.has(Number(check.value));
+      check.checked = enabled;
+      time.disabled = !enabled;
+      if (enabled) time.value = byDay.get(Number(check.value));
+    });
+    updateWeeklyPlanCount();
+  }
+
+  function updateWeeklyPlanCount() {
+    const count = readWeeklyPlanFromForm().length;
+    const label = count === 1 ? '1 день' : (count > 1 && count < 5 ? `${count} дня` : `${count} дней`);
+    const badge = document.getElementById('weeklyPlanCount');
+    if (badge) badge.textContent = label;
+  }
+
+  function getNextWeeklyDateTime(weekday, time) {
+    const [hours, minutes] = String(time || '16:00').split(':').map(Number);
+    const now = new Date();
+    const target = new Date(now);
+    let delta = (Number(weekday) - now.getDay() + 7) % 7;
+    target.setHours(hours || 0, minutes || 0, 0, 0);
+    if (delta === 0 && target <= now) delta = 7;
+    target.setDate(now.getDate() + delta);
+    const pad = n => String(n).padStart(2, '0');
+    return `${target.getFullYear()}-${pad(target.getMonth()+1)}-${pad(target.getDate())}T${pad(target.getHours())}:${pad(target.getMinutes())}`;
+  }
+
+  async function syncStudentWeeklySchedule(studentId, studentName, plan) {
+    // Удаляем только будущие занятия, которые ранее создал именно этот недельный план.
+    const managedEntries = Object.entries(upcomingMap).filter(([id, item]) =>
+      item.weeklyPlanStudentId === studentId
+    );
+    for (const [id] of managedEntries) {
+      await deleteDoc(doc(db, 'schedule', id));
+    }
+
+    // Создаём по одному повторяющемуся событию на каждый выбранный день.
+    for (const slot of plan) {
+      await addDoc(collection(db, 'schedule'), {
+        userId: currentUserId,
+        studentName,
+        dateTime: getNextWeeklyDateTime(slot.weekday, slot.time),
+        repeatDays: 7,
+        assignedHw: '',
+        weeklyPlanStudentId: studentId,
+        weeklyPlanDay: Number(slot.weekday),
+        weeklyPlanTime: slot.time
+      });
+    }
+  }
+
+  document.addEventListener('change', (event) => {
+    if (event.target.matches('#weeklyPlanDays .weekly-day-check')) {
+      const row = event.target.closest('.weekly-day-row');
+      const time = row.querySelector('.weekly-day-time');
+      time.disabled = !event.target.checked;
+      updateWeeklyPlanCount();
+    } else if (event.target.matches('#weeklyPlanDays .weekly-day-time')) {
+      updateWeeklyPlanCount();
+    }
+  });
+
   window.openStudentCardModal = (studentId = null) => {
     document.getElementById('cardStudentId').value = studentId || '';
     currentCardTemplates = [];
@@ -2729,7 +2827,7 @@
       document.getElementById('cardParentContacts').value = s.parentContacts || '';
       document.getElementById('cardFlasksBalance').value = s.flasksBalance || 0;
       document.getElementById('cardLessonRate').value = s.lessonRate || 0;
-      document.getElementById('cardLessonsPerWeek').value = String(s.lessonsPerWeek || 1);
+      paintWeeklyPlan(s.weeklySchedule || []);
       document.getElementById('cardGoal').value = s.goal || '';
       document.getElementById('cardNotes').value = s.notes || '';
       currentCardTemplates = s.hwTemplates || [];
@@ -2738,7 +2836,7 @@
       document.getElementById('studentCardForm').reset();
       document.getElementById('cardFlasksBalance').value = 0;
       document.getElementById('cardLessonRate').value = 0;
-      document.getElementById('cardLessonsPerWeek').value = '1';
+      paintWeeklyPlan([]);
     }
     renderCardTemplates();
     document.getElementById('studentCardModal').classList.add('active');
@@ -2768,22 +2866,34 @@
   document.getElementById('studentCardForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('cardStudentId').value;
+    const weeklySchedule = readWeeklyPlanFromForm();
+    const studentName = document.getElementById('cardStudentName').value.trim();
     const studentData = {
       userId: currentUserId, teacherChatId: userSettings.tgChatId || '',
-      name: document.getElementById('cardStudentName').value,
+      name: studentName,
       grade: document.getElementById('cardStudentGrade').value,
       parentContacts: document.getElementById('cardParentContacts').value,
       flasksBalance: parseInt(document.getElementById('cardFlasksBalance').value) || 0,
       lessonRate: parseInt(document.getElementById('cardLessonRate').value) || 0,
-      lessonsPerWeek: Math.max(1, Math.min(6, parseInt(document.getElementById('cardLessonsPerWeek').value) || 1)),
+      lessonsPerWeek: weeklySchedule.length,
+      weeklySchedule,
       goal: document.getElementById('cardGoal').value,
       notes: document.getElementById('cardNotes').value,
       hwTemplates: currentCardTemplates
     };
     try {
-      if (id) await updateDoc(doc(db, "students", id), studentData);
-      else await addDoc(collection(db, "students"), studentData);
+      let studentId = id;
+      if (id) {
+        await updateDoc(doc(db, "students", id), studentData);
+      } else {
+        const created = await addDoc(collection(db, "students"), studentData);
+        studentId = created.id;
+      }
+      await syncStudentWeeklySchedule(studentId, studentName, weeklySchedule);
       closeStudentCardModal();
+      alert(weeklySchedule.length
+        ? `Профиль сохранён. Создано занятий в расписании: ${weeklySchedule.length} в неделю.`
+        : 'Профиль сохранён. Недельное расписание не задано.');
     } catch(err) { alert("Ошибка: " + err.message); }
   });
 
