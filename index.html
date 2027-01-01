@@ -764,7 +764,20 @@
           <div style="text-align:center; font-size:13px; color:var(--text-muted); padding:10px;">Все долги закрыты! 🎉</div>
         </div>
 
-        <div style="display:flex; gap:8px; margin-top:20px;">
+        <div style="margin-top:18px; padding:14px; border:1px solid #d1fae5; border-radius:12px; background:#f8fffb;">
+          <h4 style="font-size:14px; color:#047857; margin-bottom:8px;">📊 Выгрузка заработка в Excel</h4>
+          <div style="font-size:12px; color:#64748b; margin-bottom:10px;">Выбери период. Если даты не указаны, в отчёт попадут все записи.</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <label style="font-size:12px; color:#475569;">С даты
+              <input type="date" id="financeExportFrom" style="display:block; width:100%; margin-top:4px; padding:9px; border:1px solid #cbd5e1; border-radius:8px;">
+            </label>
+            <label style="font-size:12px; color:#475569;">По дату
+              <input type="date" id="financeExportTo" style="display:block; width:100%; margin-top:4px; padding:9px; border:1px solid #cbd5e1; border-radius:8px;">
+            </label>
+          </div>
+          <button class="btn-primary" style="width:100%; margin-top:10px; background:#059669;" onclick="exportFinanceExcel()">⬇ Скачать Excel-отчёт (.xlsx)</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
           <button class="btn-primary" style="flex:1; background:#f3f4f6; color:var(--text-dark);" onclick="closeFinanceModal()">Закрыть</button>
         </div>
       </div>
@@ -1603,6 +1616,98 @@
     document.getElementById('financeModal').classList.add('active');
   };
   window.closeFinanceModal = () => document.getElementById('financeModal').classList.remove('active');
+
+  // Выгрузка финансовых операций в Excel за произвольный период.
+  window.exportFinanceExcel = async () => {
+    const fromValue = document.getElementById('financeExportFrom').value;
+    const toValue = document.getElementById('financeExportTo').value;
+    if (fromValue && toValue && fromValue > toValue) {
+      alert('Дата начала периода не может быть позже даты окончания.');
+      return;
+    }
+    const parseEntryDate = (item) => {
+      const raw = item.rawDate || '';
+      if (raw) {
+        const d = new Date(raw);
+        if (!Number.isNaN(d.getTime())) return d;
+      }
+      const parsed = new Date(item.date || '');
+      return Number.isNaN(parsed.getTime()) ? null : parsed;
+    };
+    const rows = (Array.isArray(allHistory) ? allHistory : [])
+      .filter(item => ['Оплачено', 'Не оплачено'].includes(item.paidStatus) && Number(item.paidAmount) > 0)
+      .map(item => ({ item, date: parseEntryDate(item) }))
+      .filter(({date}) => {
+        if (!date) return false;
+        const day = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+        return (!fromValue || day >= fromValue) && (!toValue || day <= toValue);
+      })
+      .sort((a,b) => a.date - b.date);
+
+    if (!rows.length) {
+      alert('За выбранный период финансовых записей не найдено.');
+      return;
+    }
+
+    try {
+      if (!window.XLSX) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js';
+          script.onload = resolve;
+          script.onerror = () => reject(new Error('Не удалось загрузить модуль Excel. Проверь подключение к интернету.'));
+          document.head.appendChild(script);
+        });
+      }
+      const paidTotal = rows.reduce((sum, r) => sum + (r.item.paidStatus === 'Оплачено' ? Number(r.item.paidAmount) : 0), 0);
+      const debtTotal = rows.reduce((sum, r) => sum + (r.item.paidStatus === 'Не оплачено' ? Number(r.item.paidAmount) : 0), 0);
+      const aoa = [
+        ['ФИНАНСОВЫЙ ОТЧЁТ'],
+        [`Период: ${fromValue || 'за всё время'} — ${toValue || 'по настоящее время'}`],
+        ['Получено оплат:', paidTotal, 'Долги:', debtTotal],
+        [],
+        ['Ученик', 'Дата занятия', 'Сумма (₽)', 'Статус']
+      ];
+      rows.forEach(({item, date}) => aoa.push([
+        item.studentName || 'Без имени',
+        date,
+        Number(item.paidAmount),
+        item.paidStatus === 'Оплачено' ? 'Оплачено' : 'ДОЛГ'
+      ]));
+      aoa.push([]);
+      aoa.push(['ИТОГО получено', paidTotal, 'ИТОГО долгов', debtTotal]);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [{wch:28},{wch:20},{wch:16},{wch:16}];
+      ws['!merges'] = [
+        {s:{r:0,c:0},e:{r:0,c:3}},
+        {s:{r:1,c:0},e:{r:1,c:3}}
+      ];
+      const border = {top:{style:'thin',color:{rgb:'E2E8F0'}},bottom:{style:'thin',color:{rgb:'E2E8F0'}},left:{style:'thin',color:{rgb:'E2E8F0'}},right:{style:'thin',color:{rgb:'E2E8F0'}}};
+      for (let c=0;c<4;c++) {
+        const cell=ws[XLSX.utils.encode_cell({r:4,c})];
+        if(cell) cell.s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'0F766E'}},alignment:{horizontal:'center'},border};
+      }
+      rows.forEach(({item}, index) => {
+        const r = 5 + index;
+        const isDebt = item.paidStatus === 'Не оплачено';
+        for (let c=0;c<4;c++) {
+          const cell=ws[XLSX.utils.encode_cell({r,c})];
+          if(cell) cell.s={border,fill:{fgColor:{rgb:isDebt?'FEE2E2':(index%2?'F0FDFA':'FFFFFF')}},font:{color:{rgb:isDebt?'B91C1C':'1F2937'},bold:isDebt && (c===0 || c===2 || c===3)}};
+        }
+        const dateCell=ws[XLSX.utils.encode_cell({r:5+index,c:1})];
+        if(dateCell) { dateCell.t='d'; dateCell.z='dd.mm.yyyy'; }
+        const amountCell=ws[XLSX.utils.encode_cell({r:5+index,c:2})];
+        if(amountCell) amountCell.z='#,##0 "₽"';
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Финансы');
+      const periodName = `${fromValue || 'все'}_${toValue || 'даты'}`.replaceAll('-','');
+      XLSX.writeFile(wb, `Финансовый_отчёт_${periodName}.xlsx`);
+    } catch (error) {
+      alert(error.message || 'Не удалось сформировать Excel-файл.');
+    }
+  };
 
   window.toggleAmountInput = () => {
     const status = document.getElementById('mPaidStatus').value;
