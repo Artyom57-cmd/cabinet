@@ -4,7 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
   <meta name="theme-color" content="#4f46e5">
-  <title>SaaS Кабинет Репетитора</title>
+
+  <meta name="theme-color" content="#0f766e">
+  <meta name="application-name" content="Кабинет Репетитора">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Кабинет Репетитора">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>Кабинет Репетитора</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -526,6 +535,12 @@
     .weekly-plan-hint{margin-bottom:0}
     @media(max-width:520px){.weekly-plan-days{grid-template-columns:1fr}.weekly-day-time{width:112px}}
 
+
+    #installAppBtn{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+    #installAppBtn:hover{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 8px 18px rgba(13,148,136,.24)}
+    #installAppBtn:active{transform:translateY(0)}
+    @media(max-width:600px){#installAppBtn{font-size:12px;padding:8px 10px}}
+
 </style>
 </head>
 <body class="theme-chemistry">
@@ -570,6 +585,7 @@
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <button id="installAppBtn" class="btn-action" type="button" style="background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;box-shadow:0 5px 14px rgba(13,148,136,.18);" aria-label="Установить приложение">⬇ Установить приложение</button>
         <button class="btn-action btn-finance" onclick="openFinanceModal()">💰 Финансы</button>
         <button class="btn-action" style="background:#6366f1; color:white;" onclick="openNotesModal()">📝 Заметка</button>
         <button class="btn-action" style="background:#059669; color:white;" onclick="openCertificateModal()">📜 Сертификат</button>
@@ -3050,5 +3066,64 @@
   const portalObserver=new MutationObserver(()=>{const app=document.getElementById('app-screen');if(app&&getComputedStyle(app).display!=='none'&&!app.dataset.portalReady){app.dataset.portalReady='1';window.switchPortalPage('dashboard');}});
   portalObserver.observe(document.getElementById('app-screen'),{attributes:true,attributeFilter:['style','class']});
 </script>
+
+<script>
+(() => {
+  let deferredInstallPrompt = null;
+  const installButton = document.getElementById('installAppBtn');
+  if (!installButton) return;
+
+  const isStandalone = () =>
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+
+  const updateInstallButton = () => {
+    if (isStandalone) {
+      installButton.textContent = '✓ Приложение установлено';
+      installButton.disabled = true;
+      installButton.style.opacity = '.72';
+      installButton.title = 'Кабинет уже открыт как приложение';
+    }
+  };
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+  });
+
+  installButton.addEventListener('click', async () => {
+    if (isStandalone()) {
+      updateInstallButton();
+      return;
+    }
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      return;
+    }
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const message = isIOS
+      ? 'Чтобы установить кабинет на iPhone или iPad:\\n1. Открой сайт в Safari.\\n2. Нажми «Поделиться».\\n3. Выбери «На экран Домой».\\n4. Подтверди добавление.'
+      : 'Чтобы установить кабинет как приложение, открой сайт по HTTPS в Chrome или Edge. В меню браузера выбери «Установить приложение» или «Установить страницу как приложение». Если такой команды нет, проверь, что рядом с index.html загружены manifest.webmanifest, sw.js и папка icons.';
+    alert(message);
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    updateInstallButton();
+  });
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .catch(error => console.warn('Не удалось зарегистрировать Service Worker:', error));
+    });
+  }
+  updateInstallButton();
+})();
+</script>
+
 </body>
 </html>
